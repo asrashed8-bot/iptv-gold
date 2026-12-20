@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPTV GOLD</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IPTV GOLD">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{margin:0;background:#0a0a0a;color:#fff}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#111;border-bottom:1px solid #2a2a2a}
+.logo{font-size:22px;font-weight:900;color:#d4af37}.logo span{color:#fff}
+.top-btn{background:#d4af37;color:#000;border:0;padding:9px 16px;border-radius:20px;font-weight:800;cursor:pointer}
+.hero{height:260px;background:linear-gradient(180deg,rgba(0,0,0,.1),#0a0a0a),url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1200') center/cover;border-radius:16px;margin:16px;display:flex;align-items:flex-end;padding:20px}
+.hero h1{margin:0;font-size:32px}.hero p{color:#ddd}
+.play-btn{background:#d4af37;color:#000;border:0;padding:10px 22px;border-radius:25px;font-weight:900;margin-top:10px;cursor:pointer}
+.tabs{display:flex;gap:10px;padding:0 16px;overflow:auto}
+.tab{background:#1c1c1c;border:1px solid #333;padding:10px 18px;border-radius:20px;cursor:pointer;white-space:nowrap}
+.tab.active{background:#d4af37;color:#000;font-weight:800}
+.main{display:grid;grid-template-columns:1fr 360px;gap:16px;padding:16px}
+@media(max-width:800px){.main{grid-template-columns:1fr}}
+.player-box{background:#000;border-radius:14px;overflow:hidden;border:1px solid #2a2a2a}
+video{width:100%;aspect-ratio:16/9;background:#000}
+.player-info{padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.card{background:#181818;border:1px solid #2a2a2a;border-radius:12px;padding:12px;cursor:pointer;text-align:center}
+.card:hover{border-color:#d4af37}
+.card img{width:100%;height:80px;object-fit:cover;border-radius:8px}.card b{font-size:13px}
+.sidebar{background:#131313;border-radius:14px;padding:14px;border:1px solid #2a2a2a;height:fit-content}
+input,select{width:100%;padding:12px;margin:7px 0;background:#1e1e1e;border:1px solid #333;color:#fff;border-radius:10px}
+.add-btn{width:100%;background:#d4af37;border:0;padding:12px;border-radius:10px;font-weight:900;cursor:pointer;margin-top:8px}
+.small{color:#aaa;font-size:12px}
+.channel{display:flex;align-items:center;gap:10px;padding:10px;background:#1c1c1c;border-radius:10px;margin:7px 0;cursor:pointer}
+.dot{width:8px;height:8px;background:#2ecc71;border-radius:50%}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:center;justify-content:center;z-index:10}
+.modal-box{background:#151515;width:92%;max-width:520px;border-radius:16px;padding:20px;border:1px solid #333}
+.sub-tabs{display:flex;gap:8px;margin-bottom:12px}
+.sub-tab{flex:1;padding:10px;border-radius:10px;background:#222;border:1px solid #333;cursor:pointer;text-align:center}
+.sub-tab.active{background:#d4af37;color:#000;font-weight:800}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">IPTV <span>GOLD</span></div>
+  <div style="display:flex;gap:8px">
+    <button class="top-btn" onclick="showFav()">⭐ المفضلة</button>
+    <button class="top-btn" onclick="openModal()">+ إضافة قائمة تشغيل</button>
+  </div>
+</header>
+<div class="hero"><div><div style="color:#d4af37;font-weight:800">🔴 مباشر الآن</div><h1>قناة مختارة</h1><p>استمتع بأفضل القنوات والأفلام والمسلسلات بجودة عالية</p><button class="play-btn" onclick="playDemo()">▶ تشغيل الآن</button></div></div>
+<div class="tabs" id="cats">
+  <div class="tab active" onclick="filterCat('all',this)">الكل</div>
+  <div class="tab" onclick="filterCat('live',this)">📺 مباشر</div>
+  <div class="tab" onclick="filterCat('movies',this)">🎬 أفلام</div>
+  <div class="tab" onclick="filterCat('series',this)">🎞️ مسلسلات</div>
+  <div class="tab" onclick="filterCat('sports',this)">⚽ رياضة</div>
+</div>
+<div class="main">
+  <div>
+    <div class="player-box"><video id="video" controls playsinline></video><div class="player-info"><b id="nowTitle">اختر قناة للتشغيل</b><div class="small">HLS • تلقائي الجودة</div></div></div>
+    <h3>القنوات المتاحة</h3><div class="grid" id="grid"></div>
+  </div>
+  <div class="sidebar"><h3>📋 قائمة التشغيل</h3><input id="search" placeholder="🔍 ابحث عن قناة..." oninput="render()"><select id="playlistSelect" onchange="loadPlaylist()"></select><div id="list"></div><p class="small">أضف رابط M3U الخاص بك أو بيانات Xtream من زر إضافة قائمة تشغيل.</p><button class="add-btn" onclick="openModal()">+ إضافة قائمة جديدة</button></div>
+</div>
+<div class="modal" id="modal"><div class="modal-box">
+  <div style="display:flex;justify-content:space-between"><h2 style="margin:0">إضافة قائمة تشغيل</h2><button onclick="closeModal()" style="background:none;border:0;color:#fff;font-size:22px;cursor:pointer">×</button></div>
+  <div class="sub-tabs"><div class="sub-tab active" onclick="setType('xtream',this)">Xtream API</div><div class="sub-tab" onclick="setType('m3u',this)">رابط M3U</div><div class="sub-tab" onclick="setType('stalker',this)">بوابة ستالكر</div></div>
+  <div id="xtreamForm"><input id="x_name" placeholder="اسم القائمة"><input id="x_host" placeholder="الرابط : http://example.com"><input id="x_port" placeholder="المنفذ : 8080"><input id="x_user" placeholder="اسم المستخدم"><input id="x_pass" placeholder="كلمة المرور" type="password"></div>
+  <div id="m3uForm" style="display:none"><input id="m_name" placeholder="اسم القائمة"><input id="m_url" placeholder="رابط M3U : https://.../playlist.m3u8"></div>
+  <div id="stalkerForm" style="display:none"><input id="s_name" placeholder="اسم القائمة"><input id="s_portal" placeholder="رابط البوابة"><input id="s_mac" placeholder="عنوان MAC : 00:1A:79:XX:XX:XX"></div>
+  <button class="add-btn" onclick="savePlaylist()">حفظ القائمة</button><p class="small">يتم حفظ القوائم في متصفحك فقط (localStorage).</p>
+</div></div>
+<script>
+let playlists = JSON.parse(localStorage.getItem('iptv_playlists')||'[]');
+let channels = [
+ {name:'قناة تجريبية 1 - Big Buck Bunny',cat:'movies',url:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',img:'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400'},
+ {name:'قناة تجريبية 2 - Sintel',cat:'movies',url:'https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8',img:'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400'},
+ {name:'قناة رياضة تجريبية',cat:'sports',url:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',img:'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=400'},
+ {name:'قناة مباشر تجريبية',cat:'live',url:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',img:'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=400'},
+];
+let currentCat='all', currentType='xtream', favs=new Set(JSON.parse(localStorage.getItem('favs')||'[]'));
+const video=document.getElementById('video');
+function openModal(){document.getElementById('modal').style.display='flex'}
+function closeModal(){document.getElementById('modal').style.display='none'}
+function setType(t,el){currentType=t;document.querySelectorAll('.sub-tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');document.getElementById('xtreamForm').style.display=t==='xtream'?'block':'none';document.getElementById('m3uForm').style.display=t==='m3u'?'block':'none';document.getElementById('stalkerForm').style.display=t==='stalker'?'block':'none';}
+function savePlaylist(){let p=null;if(currentType==='xtream'){const host=document.getElementById('x_host').value.trim();const port=document.getElementById('x_port').value.trim();const user=document.getElementById('x_user').value.trim();const pass=document.getElementById('x_pass').value.trim();if(!host||!user) return alert('أدخل الرابط واسم المستخدم');p={name:document.getElementById('x_name').value||'Xtream',type:'xtream',host,port,user,pass};}if(currentType==='m3u'){const url=document.getElementById('m_url').value.trim();if(!url) return alert('أدخل رابط M3U');p={name:document.getElementById('m_name').value||'M3U',type:'m3u',url};}if(currentType==='stalker'){const portal=document.getElementById('s_portal').value.trim();if(!portal) return alert('أدخل رابط البوابة');p={name:document.getElementById('s_name').value||'Stalker',type:'stalker',portal,mac:document.getElementById('s_mac').value};}playlists.push(p);localStorage.setItem('iptv_playlists',JSON.stringify(playlists));closeModal();updateSelect();alert('تم حفظ القائمة ✅');if(p.type==='m3u') loadM3U(p.url);if(p.type==='xtream') loadXtream(p);}
+function updateSelect(){const s=document.getElementById('playlistSelect');s.innerHTML='<option value="">-- اختر قائمة --</option>'+playlists.map((p,i)=>`<option value="${i}">${p.name} (${p.type})</option>`).join('');}
+function loadPlaylist(){const i=document.getElementById('playlistSelect').value;if(i==='')return;const p=playlists[i];if(p.type==='m3u') loadM3U(p.url);if(p.type==='xtream') loadXtream(p);if(p.type==='stalker') alert('بوابة ستالكر تحتاج خادم وسيط Proxy بسبب CORS.');}
+async function loadM3U(url){try{const txt=await (await fetch(url)).text();const lines=txt.split('\n');let list=[];for(let i=0;i<lines.length;i++){if(lines[i].startsWith('#EXTINF')){let name=lines[i].split(',')[1]||'قناة';let logo=(lines[i].match(/tvg-logo="([^"]+)"/)||[])[1]||'';let next=lines[i+1]?.trim();if(next&&!next.startsWith('#')) list.push({name,cat:'live',url:next,img:logo||'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=400'});}}if(list.length){channels=list;render();alert('تم تحميل '+list.length+' قناة');}else alert('لم يتم العثور على قنوات');}catch(e){alert('تعذر تحميل الرابط - قد يحتاج Proxy بسبب CORS');}}
+async function loadXtream(p){try{const url=`${p.host}:${p.port}/player_api.php?username=${p.user}&password=${p.pass}&action=get_live_streams`;const data=await (await fetch(url)).json();channels=data.slice(0,200).map(c=>({name:c.name,cat:'live',url:`${p.host}:${p.port}/live/${p.user}/${p.pass}/${c.stream_id}.m3u8`,img:c.stream_icon||'https://images.unsplash.com/photo-1593784991095-a205069470b6?w=400'}));render();alert('تم تحميل '+channels.length+' قناة');}catch(e){alert('تعذر الاتصال بـ Xtream - تحقق من الرابط أو CORS');}}
+function play(url,title){document.getElementById('nowTitle').innerText=title;if(Hls.isSupported()){const hls=new Hls();hls.loadSource(url);hls.attachMedia(video);hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play());}else if(video.canPlayType('application/vnd.apple.mpegurl')){video.src=url;video.play();}else video.src=url;}
+function playDemo(){play(channels[0].url,channels[0].name);}
+function filterCat(c,el){currentCat=c;document.querySelectorAll('#cats .tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');render();}
+function showFav(){currentCat='fav';render();}
+function toggleFav(name,e){e.stopPropagation();if(favs.has(name)) favs.delete(name);else favs.add(name);localStorage.setItem('favs',JSON.stringify([...favs]));render();}
+function render(){const q=document.getElementById('search').value.toLowerCase();let list=channels.filter(c=>(currentCat==='all'||currentCat==='fav'&&favs.has(c.name)||c.cat===currentCat)&&c.name.toLowerCase().includes(q));document.getElementById('grid').innerHTML=list.map(c=>`<div class="card" onclick="play('${c.url}','${c.name.replace(/'/g,"")}')"><img src="${c.img}"><b>${c.name}</b><br><small style="color:#d4af37">▶ تشغيل</small><br><span onclick="toggleFav('${c.name.replace(/'/g,"")}',event)" style="font-size:12px">${favs.has(c.name)?'⭐ مفضلة':'☆ إضافة للمفضلة'}</span></div>`).join('')||'<p>لا توجد قنوات</p>';document.getElementById('list').innerHTML=list.slice(0,30).map(c=>`<div class="channel" onclick="play('${c.url}','${c.name.replace(/'/g,"")}')"><span class="dot"></span><b style="font-size:13px">${c.name}</b></div>`).join('');}
+updateSelect();render();
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(()=>console.log('PWA Ready')).catch(e=>console.log(e));});}
+let deferredPrompt;const installBtn=document.createElement('button');installBtn.textContent='📲 تثبيت التطبيق';installBtn.className='top-btn';installBtn.style.display='none';document.querySelector('header div').prepend(installBtn);
+window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;installBtn.style.display='block';});
+installBtn.addEventListener('click',async()=>{if(!deferredPrompt) return alert('من قائمة Chrome اختر: إضافة إلى الشاشة الرئيسية');deferredPrompt.prompt();const {outcome}=await deferredPrompt.userChoice;if(outcome==='accepted') installBtn.style.display='none';deferredPrompt=null;});
+</script>
+</body>
+</html>
